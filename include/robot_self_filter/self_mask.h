@@ -390,11 +390,13 @@ protected:
 
     for (auto &linfo : links)
     {
-      // linfo.name is the TF frame, which may carry a robot's TF prefix ("<prefix>/LINK"); the robot
-      // description names the link without it.
-      const auto slash = linfo.name.rfind('/');
-      const std::string urdf_name = slash == std::string::npos ? linfo.name : linfo.name.substr(slash + 1);
-      const urdf::Link *link = urdfModel->getLink(urdf_name).get();
+      auto link = urdfModel->getLink(linfo.name);
+      if (!link)
+      {
+        const auto slash = linfo.name.rfind('/');
+        if (slash != std::string::npos)
+          link = urdfModel->getLink(linfo.name.substr(slash + 1));
+      }
       if (!link)
       {
         RCLCPP_WARN(node_->get_logger(), "Self-filter link '%s' is not in the robot description; it is not filtered.",
