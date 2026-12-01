@@ -390,8 +390,18 @@ protected:
 
     for (auto &linfo : links)
     {
-      const urdf::Link *link = urdfModel->getLink(linfo.name).get();
-      if (!link || !(link->collision && link->collision->geometry))
+      // linfo.name is the TF frame, which may carry a robot's TF prefix ("<prefix>/LINK"); the robot
+      // description names the link without it.
+      const auto slash = linfo.name.rfind('/');
+      const std::string urdf_name = slash == std::string::npos ? linfo.name : linfo.name.substr(slash + 1);
+      const urdf::Link *link = urdfModel->getLink(urdf_name).get();
+      if (!link)
+      {
+        RCLCPP_WARN(node_->get_logger(), "Self-filter link '%s' is not in the robot description; it is not filtered.",
+                    linfo.name.c_str());
+        continue;
+      }
+      if (!(link->collision && link->collision->geometry))
         continue;
 
       // Collect collision geometry
